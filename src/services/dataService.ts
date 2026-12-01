@@ -18,8 +18,7 @@ export class DataService {
     const journeys = (data.journeys || []).filter(j => j.completed && j.status !== 'paused');
     const pausedJourneys = (data.journeys || []).filter(j => j.status === 'paused').map(j => j.journey);
     const totalJourneysCount = data.totalJourneys || 38;
-    const fixedJourneyPot = data.rules?.journeyPot || 6.50;
-    const estimatedFinalPot = data.rules?.estimatedFinalPot || (totalJourneysCount * fixedJourneyPot);
+    const fixedJourneyPot = data.rules?.journeyPot ?? 6.00;
 
     const participantMap = new Map<string, ParticipantStats>();
     participants.forEach(p => {
@@ -28,6 +27,8 @@ export class DataService {
         name: p.name,
         fantasyName: p.fantasyName || '',
         avatar: p.avatar || '⚽',
+        active: p.active !== false,
+        leftAfterJourney: p.leftAfterJourney,
         totalPaid: 0,
         percentageOfPot: 0,
         rank: 0,
@@ -94,7 +95,11 @@ export class DataService {
       let totalBlockDebt = 0;
       let totalBlockCollected = 0;
 
-      const playerDetails: SettlementPlayerDetail[] = participants.map(p => {
+      const blockParticipants = participants.filter(
+        p => !(p.active === false && p.leftAfterJourney !== undefined && block.startJourney > p.leftAfterJourney)
+      );
+
+      const playerDetails: SettlementPlayerDetail[] = blockParticipants.map(p => {
         let debtInBlock = 0;
         blockJourneys.forEach(j => {
           debtInBlock += Number(j.penalties?.[p.id] || 0);
@@ -119,6 +124,8 @@ export class DataService {
           name: p.name,
           fantasyName: p.fantasyName,
           avatar: p.avatar,
+          active: p.active !== false,
+          leftAfterJourney: p.leftAfterJourney,
           debtInBlock,
           paid
         };
@@ -152,23 +159,34 @@ export class DataService {
     ranking.sort((a, b) => {
       if (b.totalPaid !== a.totalPaid) return b.totalPaid - a.totalPaid;
       if (b.penaltyCounts.p3 !== a.penaltyCounts.p3) return b.penaltyCounts.p3 - a.penaltyCounts.p3;
+      if (a.active !== b.active) return Number(b.active) - Number(a.active);
       return a.name.localeCompare(b.name);
     });
 
-    const maxPaid = ranking.length > 0 ? ranking[0].totalPaid : 0;
-    const minPaid = ranking.length > 0 ? ranking[ranking.length - 1].totalPaid : 0;
+    const activeRanking = ranking.filter(p => p.active);
+    const maxPaidActive = activeRanking.length > 0 ? activeRanking[0].totalPaid : 0;
+    const minPaidActive = activeRanking.length > 0 ? activeRanking[activeRanking.length - 1].totalPaid : 0;
 
-    ranking.forEach((p, idx) => {
-      p.rank = idx + 1;
-      if (idx === 0 && p.totalPaid > 0) {
+    let activeRankCounter = 0;
+    ranking.forEach(p => {
+      if (!p.active) {
+        p.rank = 0;
+        p.honorificTitle = 'Retirado';
+        p.badge = '—';
+        return;
+      }
+
+      activeRankCounter++;
+      p.rank = activeRankCounter;
+      if (activeRankCounter === 1 && p.totalPaid > 0) {
         p.honorificTitle = 'Paga la coca';
         p.badge = '🥇 1º';
-      } else if (idx === 1) {
+      } else if (activeRankCounter === 2) {
         p.badge = '🥈 2º';
-      } else if (idx === 2) {
+      } else if (activeRankCounter === 3) {
         p.badge = '🥉 3º';
-      } else if (idx === ranking.length - 1 || p.totalPaid === minPaid) {
-        if (p.totalPaid === 0 || idx === ranking.length - 1) {
+      } else if (activeRankCounter === activeRanking.length || p.totalPaid === minPaidActive) {
+        if (p.totalPaid === 0 || activeRankCounter === activeRanking.length) {
           p.honorificTitle = 'El Rata';
           p.badge = `🛡️ ${p.rank}º`;
         } else {
@@ -181,11 +199,12 @@ export class DataService {
 
     const computedJourneys = journeys.length;
     const remainingJourneys = Math.max(0, totalJourneysCount - computedJourneys);
+    const estimatedFinalPot = totalPot + remainingJourneys * fixedJourneyPot;
     const averagePerJourney = computedJourneys > 0 ? totalPot / computedJourneys : fixedJourneyPot;
     const progressPercent = estimatedFinalPot > 0 ? Math.min(100, (totalPot / estimatedFinalPot) * 100) : 0;
 
-    const leader = ranking.find(p => p.totalPaid === maxPaid && p.totalPaid > 0);
-    const ratas = ranking.filter(p => p.totalPaid === minPaid);
+    const leader = activeRanking.find(p => p.totalPaid === maxPaidActive && p.totalPaid > 0);
+    const ratas = activeRanking.filter(p => p.totalPaid === minPaidActive);
 
     const globalStats: GlobalStats = {
       totalPot,
@@ -234,13 +253,20 @@ export class DataService {
     } else if (specificJourney) {
       text += `📅 *MULTAS JORNADA ${jNum}*\n`;
       const penaltiesList: { name: string; fantasyName?: string; amount: number; label: string }[] = [];
+      const isLegacy9Player = Object.values(specificJourney.penalties).some(v => Math.abs(Number(v) - 0.5) < 0.01);
       Object.entries(specificJourney.penalties).forEach(([id, amt]) => {
         if (amt > 0) {
           const participant = data.participants.find(p => p.id === id);
-          let label = '⚪ 6º (0.50€)';
-          if (amt === 3.0) label = '🔴 9º (3.00€)';
-          else if (amt === 2.0) label = '🟠 8º (2.00€)';
-          else if (amt === 1.0) label = '🟡 7º (1.00€)';
+          let label = isLegacy9Player ? '⚪ 6º (0.50€)' : '🟡 6º (1.00€)';
+          if (isLegacy9Player) {
+            if (amt === 3.0) label = '🔴 9º (3.00€)';
+            else if (amt === 2.0) label = '🟠 8º (2.00€)';
+            else if (amt === 1.0) label = '🟡 7º (1.00€)';
+          } else {
+            if (amt === 3.0) label = '🔴 8º (3.00€)';
+            else if (amt === 2.0) label = '🟠 7º (2.00€)';
+            else if (amt === 1.0) label = '🟡 6º (1.00€)';
+          }
           penaltiesList.push({
             name: participant?.name || id,
             fantasyName: participant?.fantasyName,
@@ -260,12 +286,17 @@ export class DataService {
 
     text += `👑 *TOP CLASIFICACIÓN BOTE (J${globalStats.computedJourneys}/${globalStats.totalJourneysCount})*\n`;
     ranking.forEach(p => {
+      const fantasyStr = p.fantasyName ? ` (${p.fantasyName})` : '';
+      if (!p.active) {
+        text += `🚪 *${p.name}*${fantasyStr} _(Retirado${p.leftAfterJourney ? ` J${p.leftAfterJourney}` : ''})_: ${p.totalPaid.toFixed(2)}€\n`;
+        return;
+      }
+
       let icon = `${p.rank}º`;
       if (p.rank === 1) icon = '🥇 1º';
       else if (p.rank === 2) icon = '🥈 2º';
       else if (p.rank === 3) icon = '🥉 3º';
 
-      const fantasyStr = p.fantasyName ? ` (${p.fantasyName})` : '';
       text += `${icon} *${p.name}*${fantasyStr}: ${p.totalPaid.toFixed(2)}€\n`;
     });
 
@@ -297,7 +328,8 @@ export class DataService {
     playersWithDebt.forEach(p => {
       const icon = p.paid ? '✅' : '❌';
       const fantasyStr = p.fantasyName ? ` (${p.fantasyName})` : '';
-      text += `${icon} *${p.name}*${fantasyStr}: ${p.debtInBlock.toFixed(2)}€\n`;
+      const retiredTag = !p.active ? ' _(Retirado)_' : '';
+      text += `${icon} *${p.name}*${fantasyStr}${retiredTag}: ${p.debtInBlock.toFixed(2)}€\n`;
     });
 
     text += `\n📲 *Bizum a Josep*\n`;

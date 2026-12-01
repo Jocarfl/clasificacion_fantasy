@@ -84,7 +84,7 @@ export const App: React.FC = () => {
         {activeTab === 'dashboard' && (
           <div className="space-y-6 sm:space-y-8 animate-fade-in">
             <KpiCards stats={stats.globalStats} />
-            <Podium ranking={stats.ranking} onSelectPlayer={setSelectedPlayer} />
+            <Podium ranking={stats.ranking} rules={data.rules} onSelectPlayer={setSelectedPlayer} />
             <RankingTable
               ranking={stats.ranking}
               totalPot={stats.globalStats.totalPot}

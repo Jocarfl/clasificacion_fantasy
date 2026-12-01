@@ -262,6 +262,11 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({ data, stats, onShowT
                           {p.fantasyName && (
                             <span className="text-xs text-slate-400">({p.fantasyName})</span>
                           )}
+                          {!p.active && (
+                            <span className="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                              Retirado
+                            </span>
+                          )}
                         </div>
                         <span className="text-[11px] text-slate-300">
                           {isFree ? (

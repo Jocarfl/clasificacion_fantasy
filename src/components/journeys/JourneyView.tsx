@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { Table, Calendar, Grid, CheckCircle2, Clock, ArrowUpDown, ArrowDown, ArrowUp, PauseCircle } from 'lucide-react';
-import { LeagueData, CalculatedStats } from '../../types/fantasy';
+import { LeagueData, CalculatedStats, Participant, JourneyRecord } from '../../types/fantasy';
 
 interface JourneyViewProps {
   data: LeagueData;
   stats: CalculatedStats;
 }
+
+const didNotPlay = (p: Participant, jNum: number, jRec?: JourneyRecord): boolean => {
+  if (p.active !== false) return false;
+  if (p.leftAfterJourney !== undefined && jNum > p.leftAfterJourney) return true;
+  if (jRec?.completed && jRec.status !== 'paused' && !(p.id in (jRec.penalties || {}))) return true;
+  return false;
+};
 
 export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
   const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
@@ -41,8 +48,19 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
     : [];
 
   const safeInJourney = selectedJourney
-    ? participants.filter(p => Number(selectedJourney.penalties?.[p.id] || 0) === 0)
+    ? participants.filter(
+        p => !didNotPlay(p, selectedJourneyNum, selectedJourney) && Number(selectedJourney.penalties?.[p.id] || 0) === 0
+      )
     : [];
+
+  const journeyPotAmount =
+    selectedJourney?.completed && selectedJourney?.status !== 'paused'
+      ? Object.values(selectedJourney.penalties || {}).reduce((acc, v) => acc + Number(v || 0), 0)
+      : 0;
+
+  const isLegacy9PlayerJourney = selectedJourney
+    ? Object.values(selectedJourney.penalties || {}).some(v => Math.abs(Number(v) - 0.5) < 0.01)
+    : false;
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -98,19 +116,22 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <span className="text-slate-200 font-extrabold uppercase text-[10px] tracking-wider mr-1">Leyenda:</span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/25 text-red-300 border border-red-500/50 font-bold">
-                3.00€ (9º)
+                3.00€ (8º)
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-orange-500/25 text-orange-300 border border-orange-500/50 font-bold">
-                2.00€ (8º)
+                2.00€ (7º)
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/25 text-amber-300 border border-amber-500/50 font-bold">
-                1.00€ (7º)
+                1.00€ (6º)
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-700 text-slate-200 border border-slate-600 font-bold">
-                0.50€ (6º)
+                0.50€ (Hist. J1-J14)
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
                 0.00€ (Libre)
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 text-slate-400 border border-slate-700 font-bold">
+                — (Retirado)
               </span>
             </div>
             
@@ -188,11 +209,12 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                 <tbody className="divide-y divide-slate-700/60">
                   {sortedParticipants.map(p => {
                     const pStats = stats.ranking.find(r => r.id === p.id);
-                    const isLeader = pStats?.rank === 1 && (pStats?.totalPaid || 0) > 0;
-                    const isRata = pStats?.honorificTitle === 'El Rata';
+                    const isRetired = p.active === false;
+                    const isLeader = !isRetired && pStats?.rank === 1 && (pStats?.totalPaid || 0) > 0;
+                    const isRata = !isRetired && pStats?.honorificTitle === 'El Rata';
 
                     return (
-                      <tr key={p.id} className="hover:bg-slate-800/60 transition-colors">
+                      <tr key={p.id} className={`transition-colors ${isRetired ? 'opacity-75 bg-slate-900/40 hover:bg-slate-800/40' : 'hover:bg-slate-800/60'}`}>
                         {/* Sticky Name */}
                         <td className="py-2.5 px-3.5 sticky left-0 bg-slate-900 z-10 font-bold text-white whitespace-nowrap shadow-[3px_0_6px_rgba(0,0,0,0.5)] min-w-[130px] sm:min-w-[150px] border-r-2 border-slate-700">
                           <div className="flex items-center gap-2">
@@ -202,6 +224,11 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                             <div className="truncate">
                               <div className="flex items-center gap-1">
                                 <span className="font-bold text-white leading-tight">{p.name}</span>
+                                {isRetired && (
+                                  <span className="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[9px] font-bold">
+                                    Baja
+                                  </span>
+                                )}
                                 {isLeader && <span className="text-[10px] text-amber-400 font-bold">👑</span>}
                                 {isRata && <span className="text-[10px] text-emerald-400 font-bold">🛡️</span>}
                               </div>
@@ -224,7 +251,8 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                           const jNum = i + 1;
                           const jRec = data.journeys?.find(j => j.journey === jNum);
                           const isPaused = jRec && jRec.status === 'paused';
-                          const amt = (jRec?.completed && !isPaused) ? Number(jRec.penalties?.[p.id] || 0) : null;
+                          const absentRetired = didNotPlay(p, jNum, jRec);
+                          const amt = (!absentRetired && jRec?.completed && !isPaused) ? Number(jRec.penalties?.[p.id] || 0) : null;
 
                           let cellBadge = (
                             <span className="text-slate-600 select-none text-[11px] font-bold">·</span>
@@ -237,6 +265,15 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                                 title={`Jornada pausada: ${jRec?.pausedReason || 'Partido aplazado'}`}
                               >
                                 ⏸️
+                              </span>
+                            );
+                          } else if (absentRetired) {
+                            cellBadge = (
+                              <span
+                                className="text-slate-500 select-none text-[11px] font-bold cursor-help"
+                                title={`No participó (retirado tras J${p.leftAfterJourney ?? 14})`}
+                              >
+                                —
                               </span>
                             );
                           } else if (amt !== null) {
@@ -344,7 +381,7 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
               <div className="text-right">
                 <span className="text-xs text-slate-300 font-medium block">Bote de la Fecha</span>
                 <span className="font-display text-2xl font-black text-amber-300">
-                  {selectedJourney?.completed && selectedJourney?.status !== 'paused' ? '6.50€' : '0.00€'}
+                  {journeyPotAmount.toFixed(2)}€
                 </span>
                 {selectedJourney?.status === 'paused' && (
                   <span className="text-[10px] text-amber-400 font-bold block">En pausa</span>
@@ -380,16 +417,16 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                   {sanctionedInJourney.map(p => {
                     const amt = p.amt;
                     let badgeStyle = 'bg-slate-700 text-slate-200 border-slate-600';
-                    let posLabel = '6º Clasificado';
+                    let posLabel = isLegacy9PlayerJourney ? '6º Clasificado' : '6º (Antepenúltimo)';
                     if (amt === 3.0) {
                       badgeStyle = 'bg-red-500/25 text-red-300 border-red-500/50 font-bold';
-                      posLabel = '9º (Último)';
+                      posLabel = isLegacy9PlayerJourney ? '9º (Último)' : '8º (Último)';
                     } else if (amt === 2.0) {
                       badgeStyle = 'bg-orange-500/25 text-orange-300 border-orange-500/50 font-bold';
-                      posLabel = '8º (Penúltimo)';
+                      posLabel = isLegacy9PlayerJourney ? '8º (Penúltimo)' : '7º (Penúltimo)';
                     } else if (amt === 1.0) {
                       badgeStyle = 'bg-amber-500/25 text-amber-300 border-amber-500/50 font-bold';
-                      posLabel = '7º Clasificado';
+                      posLabel = isLegacy9PlayerJourney ? '7º Clasificado' : '6º (Antepenúltimo)';
                     }
 
                     return (
@@ -406,6 +443,11 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                               <strong className="text-sm text-white block font-bold">{p.name}</strong>
                               {p.fantasyName && (
                                 <span className="text-xs text-slate-400">({p.fantasyName})</span>
+                              )}
+                              {p.active === false && (
+                                <span className="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                                  Retirado
+                                </span>
                               )}
                             </div>
                             <span className={`inline-block text-[11px] px-2 py-0.5 rounded-full border mt-0.5 ${badgeStyle}`}>
@@ -437,7 +479,14 @@ export const JourneyView: React.FC<JourneyViewProps> = ({ data, stats }) => {
                             {p.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="truncate min-w-0">
-                            <span className="font-bold truncate text-white block leading-tight">{p.name}</span>
+                            <div className="flex items-center gap-1">
+                              <span className="font-bold truncate text-white block leading-tight">{p.name}</span>
+                              {p.active === false && (
+                                <span className="px-1 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[9px] font-bold shrink-0">
+                                  Retirado
+                                </span>
+                              )}
+                            </div>
                             {p.fantasyName && (
                               <span className="text-[10px] text-slate-400 truncate block font-normal leading-tight">{p.fantasyName}</span>
                             )}

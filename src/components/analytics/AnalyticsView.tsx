@@ -75,7 +75,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
   const max3Count = Math.max(...ranking.map(p => p.penaltyCounts.p3), 0);
   const kingOf3 = ranking.filter(p => p.penaltyCounts.p3 === max3Count && max3Count > 0);
 
-  const cleanPlayers = ranking.filter(p => p.totalPaid === 0);
+  const cleanPlayers = ranking.filter(p => p.active && p.totalPaid === 0);
 
   const totalPenaltiesGiven = ranking.reduce(
     (acc, p) => acc + p.penaltyCounts.p3 + p.penaltyCounts.p2 + p.penaltyCounts.p1 + p.penaltyCounts.p05,
@@ -126,7 +126,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
               {kingOf3.length > 0 ? kingOf3.map(p => p.name).join(', ') : 'Nadie'}
             </strong>
             <span className="text-xs text-slate-300 font-medium">
-              {max3Count > 0 ? `${max3Count} veces en el pozo (9º)` : '0 veces'}
+              {max3Count > 0 ? `${max3Count} veces último (3€)` : '0 veces'}
             </span>
           </div>
         </div>
@@ -221,7 +221,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
                       {player.fantasyName && (
                         <span className="text-[11px] text-slate-400">({player.fantasyName})</span>
                       )}
-                      {player.rank === 1 && player.totalPaid > 0 && (
+                      {!player.active && (
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">
+                          Retirado
+                        </span>
+                      )}
+                      {player.active && player.rank === 1 && player.totalPaid > 0 && (
                         <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 font-black">LÍDER</span>
                       )}
                     </div>
@@ -278,7 +283,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
                 filterPenalty === 'p3' ? 'bg-red-500 text-white shadow-sm' : 'text-red-300 hover:text-white'
               }`}
             >
-              9º (3€)
+              Último (3€)
             </button>
             <button
               onClick={() => setFilterPenalty('p2')}
@@ -286,7 +291,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
                 filterPenalty === 'p2' ? 'bg-orange-500 text-white shadow-sm' : 'text-orange-300 hover:text-white'
               }`}
             >
-              8º (2€)
+              Penúlt. (2€)
             </button>
             <button
               onClick={() => setFilterPenalty('p1')}
@@ -294,7 +299,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
                 filterPenalty === 'p1' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-amber-300 hover:text-white'
               }`}
             >
-              7º (1€)
+              Antep. (1€)
             </button>
             <button
               onClick={() => setFilterPenalty('p05')}
@@ -302,7 +307,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
                 filterPenalty === 'p05' ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
-              6º (.5€)
+              0.50€ (Hist.)
             </button>
           </div>
         </div>
@@ -310,25 +315,25 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
         {/* Global Penalty Summary Badges */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
           <div className="p-3.5 rounded-xl bg-red-500/20 border-2 border-red-500/40 text-center shadow-sm">
-            <span className="text-[10px] font-black text-red-300 uppercase tracking-wider block">9º (3.00€)</span>
+            <span className="text-[10px] font-black text-red-300 uppercase tracking-wider block">Último (3.00€)</span>
             <strong className="font-display text-2xl font-black text-red-300">{totalP3}</strong>
             <span className="text-[11px] text-slate-200 font-bold block">{(totalP3 * 3).toFixed(2)}€ aportados</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-orange-500/20 border-2 border-orange-500/40 text-center shadow-sm">
-            <span className="text-[10px] font-black text-orange-300 uppercase tracking-wider block">8º (2.00€)</span>
+            <span className="text-[10px] font-black text-orange-300 uppercase tracking-wider block">Penúlt. (2.00€)</span>
             <strong className="font-display text-2xl font-black text-orange-300">{totalP2}</strong>
             <span className="text-[11px] text-slate-200 font-bold block">{(totalP2 * 2).toFixed(2)}€ aportados</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-amber-500/20 border-2 border-amber-500/40 text-center shadow-sm">
-            <span className="text-[10px] font-black text-amber-300 uppercase tracking-wider block">7º (1.00€)</span>
+            <span className="text-[10px] font-black text-amber-300 uppercase tracking-wider block">Antep. (1.00€)</span>
             <strong className="font-display text-2xl font-black text-amber-300">{totalP1}</strong>
             <span className="text-[11px] text-slate-200 font-bold block">{(totalP1 * 1).toFixed(2)}€ aportados</span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-800 border-2 border-slate-600 text-center shadow-sm">
-            <span className="text-[10px] font-black text-slate-200 uppercase tracking-wider block">6º (0.50€)</span>
+            <span className="text-[10px] font-black text-slate-200 uppercase tracking-wider block">0.50€ (Hist.)</span>
             <strong className="font-display text-2xl font-black text-white">{totalP05}</strong>
             <span className="text-[11px] text-slate-300 font-bold block">{(totalP05 * 0.5).toFixed(2)}€ aportados</span>
           </div>
@@ -340,10 +345,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
             <thead>
               <tr className="border-b-2 border-slate-700 bg-slate-900/90 text-slate-200 text-xs font-black uppercase tracking-wider">
                 <th className="py-3 px-3">Participante</th>
-                <th className="py-3 px-2 text-center text-red-300 font-black">9º (3€)</th>
-                <th className="py-3 px-2 text-center text-orange-300 font-black">8º (2€)</th>
-                <th className="py-3 px-2 text-center text-amber-300 font-black">7º (1€)</th>
-                <th className="py-3 px-2 text-center text-slate-200 font-black">6º (.5€)</th>
+                <th className="py-3 px-2 text-center text-red-300 font-black">Último (3€)</th>
+                <th className="py-3 px-2 text-center text-orange-300 font-black">Penúlt. (2€)</th>
+                <th className="py-3 px-2 text-center text-amber-300 font-black">Antep. (1€)</th>
+                <th className="py-3 px-2 text-center text-slate-200 font-black">0.50€ (Hist.)</th>
                 <th className="py-3 px-3 text-right font-black text-white">Total Multas</th>
               </tr>
             </thead>
@@ -352,14 +357,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ stats }) => {
                 const totalFinesCount = player.penaltyCounts.p3 + player.penaltyCounts.p2 + player.penaltyCounts.p1 + player.penaltyCounts.p05;
 
                 return (
-                  <tr key={player.id} className="hover:bg-slate-800/30 transition-colors">
+                  <tr key={player.id} className={`transition-colors ${!player.active ? 'opacity-75 bg-slate-900/40 hover:bg-slate-800/30' : 'hover:bg-slate-800/30'}`}>
                     <td className="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700/80 flex items-center justify-center font-display font-bold text-[10px] text-slate-300">
                           {player.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <span className="font-semibold text-white block leading-tight">{player.name}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-white block leading-tight">{player.name}</span>
+                            {!player.active && (
+                              <span className="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[9px] font-bold">
+                                Retirado
+                              </span>
+                            )}
+                          </div>
                           {player.fantasyName && (
                             <span className="text-[10px] text-slate-400 block font-normal leading-tight">{player.fantasyName}</span>
                           )}

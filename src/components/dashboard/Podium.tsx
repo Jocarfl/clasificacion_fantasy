@@ -1,16 +1,33 @@
 import React from 'react';
 import { Crown } from 'lucide-react';
-import { ParticipantStats } from '../../types/fantasy';
+import { ParticipantStats, Rules } from '../../types/fantasy';
 
 interface PodiumProps {
   ranking: ParticipantStats[];
+  rules: Rules;
   onSelectPlayer: (player: ParticipantStats) => void;
 }
 
-export const Podium: React.FC<PodiumProps> = ({ ranking, onSelectPlayer }) => {
-  const first = ranking[0];
-  const second = ranking[1];
-  const third = ranking[2];
+const PENALTY_PILL_STYLES: Record<number, { pill: string; dot: string }> = {
+  3: {
+    pill: 'bg-red-500/20 text-red-300 border-red-500/40',
+    dot: 'bg-red-400'
+  },
+  2: {
+    pill: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+    dot: 'bg-orange-400'
+  },
+  1: {
+    pill: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+    dot: 'bg-amber-400'
+  }
+};
+
+export const Podium: React.FC<PodiumProps> = ({ ranking, rules, onSelectPlayer }) => {
+  const activeRanking = ranking.filter(p => p.active);
+  const first = activeRanking[0];
+  const second = activeRanking[1];
+  const third = activeRanking[2];
 
   return (
     <div className="rounded-2xl bg-surface-card border border-surface-border p-4 sm:p-6 shadow-xl">
@@ -125,25 +142,24 @@ export const Podium: React.FC<PodiumProps> = ({ ranking, onSelectPlayer }) => {
 
       {/* Rules Banner */}
       <div className="mt-6 pt-4 border-t border-slate-700/80 flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6 gap-y-2 text-xs font-semibold text-slate-200">
-        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-red-500/20 text-red-300 border border-red-500/40">
-          <span className="w-2 h-2 rounded-full bg-red-400" />
-          <strong>9º:</strong> 3.00€
-        </span>
-        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/40">
-          <span className="w-2 h-2 rounded-full bg-orange-400" />
-          <strong>8º:</strong> 2.00€
-        </span>
-        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40">
-          <span className="w-2 h-2 rounded-full bg-amber-400" />
-          <strong>7º:</strong> 1.00€
-        </span>
-        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-700/60 text-slate-200 border border-slate-600">
-          <span className="w-2 h-2 rounded-full bg-slate-400" />
-          <strong>6º:</strong> 0.50€
-        </span>
+        {rules.penalties.map(rule => {
+          const style = PENALTY_PILL_STYLES[rule.amount] || {
+            pill: 'bg-slate-700/60 text-slate-200 border-slate-600',
+            dot: 'bg-slate-400'
+          };
+          return (
+            <span
+              key={rule.position}
+              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border ${style.pill}`}
+            >
+              <span className={`w-2 h-2 rounded-full ${style.dot}`} />
+              <strong>{rule.position}º:</strong> {rule.amount.toFixed(2)}€
+            </span>
+          );
+        })}
         <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          1º-5º: 0€ (Libres)
+          {rules.safePositionsLabel} (Libres)
         </span>
       </div>
     </div>

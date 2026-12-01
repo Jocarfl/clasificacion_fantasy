@@ -3,6 +3,8 @@ export interface Participant {
   name: string;
   fantasyName?: string;
   avatar: string;
+  active?: boolean;
+  leftAfterJourney?: number;
 }
 
 export interface PenaltyRule {
@@ -62,6 +64,8 @@ export interface ParticipantStats {
   name: string;
   fantasyName?: string;
   avatar: string;
+  active: boolean;
+  leftAfterJourney?: number;
   totalPaid: number;
   percentageOfPot: number;
   rank: number;
@@ -102,6 +106,8 @@ export interface SettlementPlayerDetail {
   name: string;
   fantasyName?: string;
   avatar: string;
+  active: boolean;
+  leftAfterJourney?: number;
   debtInBlock: number;
   paid: boolean;
 }

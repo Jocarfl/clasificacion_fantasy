@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, ChevronRight, Crown, Shield } from 'lucide-react';
+import { Search, ChevronRight, Crown, Shield, LogOut } from 'lucide-react';
 import { ParticipantStats } from '../../types/fantasy';
 
 interface RankingTableProps {
@@ -55,15 +55,18 @@ export const RankingTable: React.FC<RankingTableProps> = ({
         ) : (
           filtered.map(player => {
             const percent = totalPot > 0 ? (player.totalPaid / totalPot) * 100 : 0;
-            const isLeader = player.rank === 1 && player.totalPaid > 0;
-            const isRata = player.honorificTitle === 'El Rata';
+            const isRetired = !player.active;
+            const isLeader = !isRetired && player.rank === 1 && player.totalPaid > 0;
+            const isRata = !isRetired && player.honorificTitle === 'El Rata';
 
             return (
               <div
                 key={player.id}
                 onClick={() => onSelectPlayer(player)}
                 className={`p-3.5 rounded-2xl border-2 transition-all active:scale-[0.98] cursor-pointer ${
-                  isLeader
+                  isRetired
+                    ? 'bg-slate-900/60 border-slate-800 opacity-75 hover:border-slate-600'
+                    : isLeader
                     ? 'bg-gradient-to-r from-amber-500/15 to-slate-900 border-amber-400/60 shadow-md shadow-amber-500/10'
                     : isRata
                     ? 'bg-gradient-to-r from-emerald-500/10 to-slate-900 border-emerald-400/50 shadow-sm'
@@ -74,8 +77,11 @@ export const RankingTable: React.FC<RankingTableProps> = ({
                   <div className="flex items-center gap-2.5">
                     {/* Rank Badge */}
                     <span
+                      title={isRetired ? 'Retirado de la liga' : undefined}
                       className={`inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-display font-black ${
-                        isLeader
+                        isRetired
+                          ? 'bg-slate-800/80 text-slate-400 border border-slate-700'
+                          : isLeader
                           ? 'bg-amber-400 text-slate-950 shadow-md'
                           : player.rank === 2
                           ? 'bg-slate-200 text-slate-900 shadow-sm'
@@ -86,7 +92,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({
                           : 'bg-slate-800 text-slate-300 border border-slate-700'
                       }`}
                     >
-                      {player.rank}º
+                      {isRetired ? '—' : `${player.rank}º`}
                     </span>
                     <div className="w-8 h-8 rounded-xl bg-slate-800 border-2 border-slate-600 flex items-center justify-center font-display font-black text-xs text-white">
                       {player.name.slice(0, 2).toUpperCase()}
@@ -98,7 +104,11 @@ export const RankingTable: React.FC<RankingTableProps> = ({
                           <span className="text-xs text-amber-200/70 font-normal">({player.fantasyName})</span>
                         )}
                       </div>
-                      {isLeader ? (
+                      {isRetired ? (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold mt-0.5">
+                          <LogOut className="w-2.5 h-2.5" /> Retirado{player.leftAfterJourney ? ` · J${player.leftAfterJourney}` : ''}
+                        </span>
+                      ) : isLeader ? (
                         <span className="text-[10px] text-amber-300 font-black flex items-center gap-0.5">
                           <Crown className="w-3 h-3 text-amber-300" /> PAGA LA COCA
                         </span>
@@ -148,6 +158,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({
               <th className="py-3.5 px-3 text-right">Total Deuda</th>
               <th className="py-3.5 px-3 text-center">% Bote</th>
               <th className="py-3.5 px-3 text-center">Sanciones (3€ · 2€ · 1€ · 0.5€)</th>
+              <th className="py-3.5 px-3 text-center">Pagos</th>
               <th className="py-3.5 px-3 text-center">Título</th>
               <th className="py-3.5 px-3 w-10"></th>
             </tr>
@@ -155,22 +166,25 @@ export const RankingTable: React.FC<RankingTableProps> = ({
           <tbody className="divide-y divide-slate-700/60 text-sm">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-xs text-slate-400">
+                <td colSpan={8} className="py-8 text-center text-xs text-slate-400">
                   No se encontraron resultados para "{search}"
                 </td>
               </tr>
             ) : (
               filtered.map((player) => {
                 const percent = totalPot > 0 ? (player.totalPaid / totalPot) * 100 : 0;
-                const isLeader = player.rank === 1 && player.totalPaid > 0;
-                const isRata = player.honorificTitle === 'El Rata';
+                const isRetired = !player.active;
+                const isLeader = !isRetired && player.rank === 1 && player.totalPaid > 0;
+                const isRata = !isRetired && player.honorificTitle === 'El Rata';
 
                 return (
                   <tr
                     key={player.id}
                     onClick={() => onSelectPlayer(player)}
                     className={`group cursor-pointer transition-colors ${
-                      isLeader
+                      isRetired
+                        ? 'bg-slate-900/40 opacity-75 hover:bg-slate-800/40'
+                        : isLeader
                         ? 'bg-amber-500/10 hover:bg-amber-500/20'
                         : isRata
                         ? 'bg-emerald-500/5 hover:bg-emerald-500/10'
@@ -180,8 +194,11 @@ export const RankingTable: React.FC<RankingTableProps> = ({
                     {/* Rank Badge */}
                     <td className="py-3.5 px-3 text-center">
                       <span
+                        title={isRetired ? 'Retirado de la liga' : undefined}
                         className={`inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-display font-black ${
-                          isLeader
+                          isRetired
+                            ? 'bg-slate-800/80 text-slate-400 border border-slate-700'
+                            : isLeader
                             ? 'bg-amber-400 text-slate-950 shadow-md'
                             : player.rank === 2
                             ? 'bg-slate-200 text-slate-900'
@@ -192,7 +209,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({
                             : 'bg-slate-800 text-slate-300 border border-slate-700'
                         }`}
                       >
-                        {player.rank}º
+                        {isRetired ? '—' : `${player.rank}º`}
                       </span>
                     </td>
 
@@ -259,7 +276,7 @@ export const RankingTable: React.FC<RankingTableProps> = ({
                     <td className="py-3.5 px-3 text-center">
                       {player.isUpToDate ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-xs font-black text-emerald-300">
-                          ✓ Al día
+                          {isRetired ? '✓ Liquidado' : '✓ Al día'}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-500/25 border border-red-500/50 text-xs font-black text-red-300">
@@ -270,7 +287,11 @@ export const RankingTable: React.FC<RankingTableProps> = ({
 
                     {/* Honorific Title */}
                     <td className="py-3.5 px-3 text-center">
-                      {isLeader ? (
+                      {isRetired ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-bold">
+                          <LogOut className="w-3.5 h-3.5" /> Retirado{player.leftAfterJourney ? ` · J${player.leftAfterJourney}` : ''}
+                        </span>
+                      ) : isLeader ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/60 text-xs font-black text-amber-300">
                           <Crown className="w-3.5 h-3.5 text-amber-300" /> PAGA LA COCA
                         </span>

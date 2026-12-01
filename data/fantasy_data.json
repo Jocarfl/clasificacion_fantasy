@@ -5,33 +5,27 @@
   "rules": {
     "penalties": [
       {
-        "position": 9,
-        "label": "9º (Último)",
+        "position": 8,
+        "label": "8º (Último)",
         "amount": 3.00,
         "badge": "🔴"
       },
       {
-        "position": 8,
-        "label": "8º (Penúltimo)",
+        "position": 7,
+        "label": "7º (Penúltimo)",
         "amount": 2.00,
         "badge": "🟠"
       },
       {
-        "position": 7,
-        "label": "7º (Antepenúltimo)",
+        "position": 6,
+        "label": "6º (Antepenúltimo)",
         "amount": 1.00,
         "badge": "🟡"
-      },
-      {
-        "position": 6,
-        "label": "6º",
-        "amount": 0.50,
-        "badge": "⚪"
       }
     ],
     "safePositionsLabel": "1º al 5º = 0.00€",
-    "journeyPot": 6.50,
-    "estimatedFinalPot": 240.5
+    "journeyPot": 6.00,
+    "estimatedFinalPot": 228.0
   },
   "participants": [
     {
@@ -44,7 +38,9 @@
       "id": "pablo",
       "name": "Pablo",
       "fantasyName": "Jose Breton F.C",
-      "avatar": "⚡"
+      "avatar": "⚡",
+      "active": false,
+      "leftAfterJourney": 14
     },
     {
       "id": "david",
@@ -350,7 +346,7 @@
       "endJourney": 8,
       "paidStatus": {
         "joan": false,
-        "pablo": false,
+        "pablo": true,
         "david": false,
         "josep": false,
         "ruben": false,
@@ -384,7 +380,7 @@
       "endJourney": 16,
       "paidStatus": {
         "joan": false,
-        "pablo": false,
+        "pablo": true,
         "david": false,
         "josep": false,
         "ruben": false,
