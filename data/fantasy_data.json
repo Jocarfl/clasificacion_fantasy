@@ -318,23 +318,24 @@
         "xarly": 0,
         "manu": 1,
         "sanfe": 0
-      },
-{
-  "journey": 15,
-  "date": "2026-12-08",
-  "completed": true,
-  "status": "completed",
-  "penalties": {
-    "joan": 0,
-    "david": 0,
-    "josep": 0,
-    "ruben": 3,
-    "jordi": 1,
-    "xarly": 0,
-    "manu": 0,
-    "sanfe": 2
-  }
-}
+      }
+    },
+    {
+      "journey": 15,
+      "date": "2026-12-08",
+      "completed": true,
+      "status": "completed",
+      "penalties": {
+        "joan": 0,
+        "david": 0,
+        "josep": 0,
+        "ruben": 3,
+        "jordi": 1,
+        "xarly": 0,
+        "manu": 0,
+        "sanfe": 2
+      }
+    }
   ],
   "settlements": [
     {
