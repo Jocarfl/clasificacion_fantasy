@@ -318,7 +318,8 @@
         "xarly": 0,
         "manu": 1,
         "sanfe": 0
-      },{
+      },
+{
   "journey": 15,
   "date": "2026-12-08",
   "completed": true,
@@ -334,7 +335,6 @@
     "sanfe": 2
   }
 }
-    }
   ],
   "settlements": [
     {
