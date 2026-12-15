@@ -335,6 +335,22 @@
         "manu": 0,
         "sanfe": 2
       }
+    },
+    {
+      "journey": 16,
+      "date": "2026-12-15",
+      "completed": true,
+      "status": "completed",
+      "penalties": {
+        "joan": 0,
+        "david": 0,
+        "josep": 1,
+        "ruben": 0,
+        "jordi": 0,
+        "xarly": 0,
+        "manu": 3,
+        "sanfe": 2
+      }
     }
   ],
   "settlements": [
