@@ -202,19 +202,17 @@
     },
     {
       "journey": 8,
-      "date": "2026-10-14",
-      "completed": false,
-      "status": "paused",
-      "pausedReason": "Partido aplazado pendiente de disputa",
+      "date": "2026-12-16",
+      "completed": true,
+      "status": "completed",
       "penalties": {
         "joan": 0,
-        "pablo": 0,
         "david": 0,
-        "josep": 0,
+        "josep": 3,
         "ruben": 0,
-        "jordi": 0,
+        "jordi": 2,
         "xarly": 0,
-        "manu": 0,
+        "manu": 1,
         "sanfe": 0
       }
     },
