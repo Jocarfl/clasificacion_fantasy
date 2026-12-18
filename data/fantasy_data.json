@@ -377,13 +377,13 @@
       "paidStatus": {
         "joan": false,
         "pablo": true,
-        "david": false,
-        "josep": false,
-        "ruben": false,
-        "jordi": false,
+        "david": true,
+        "josep": true,
+        "ruben": true,
+        "jordi": true,
         "xarly": false,
-        "manu": false,
-        "sanfe": false
+        "manu": true,
+        "sanfe": true
       }
     },
     {
@@ -411,13 +411,13 @@
       "paidStatus": {
         "joan": false,
         "pablo": true,
-        "david": false,
-        "josep": false,
-        "ruben": false,
-        "jordi": false,
+        "david": true,
+        "josep": true,
+        "ruben": true,
+        "jordi": true,
         "xarly": false,
-        "manu": false,
-        "sanfe": false
+        "manu": true,
+        "sanfe": true
       }
     },
     {
